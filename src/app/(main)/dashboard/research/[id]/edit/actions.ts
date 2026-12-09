@@ -28,7 +28,13 @@ type FormState = {
 }
 
 const MINIMUM_KEYWORDS = 5
+const MINIMUM_ABSTRACT_WORDS = 150
 const ACADEMIC_YEAR_PATTERN = /^\d{4}-\d{4}$/
+
+function countWords(text: string | undefined | null) {
+  const trimmed = text?.trim()
+  return trimmed ? trimmed.split(/\s+/).length : 0
+}
 
 function getErrorMessage(error: unknown, fallbackMessage: string) {
   return error instanceof Error ? error.message : fallbackMessage
@@ -117,6 +123,16 @@ export async function updateResearch(editId: string, prevState: FormState | null
     isTeacher && isIndependentResearch ? null : adviser
   const normalizedStartDate = isTeacher ? startDate || null : startDate || null
   const normalizedTargetDefenseDate = targetDefenseDate || null
+
+  if (!isDraft && !abstract) {
+    return { error: 'An abstract or description is required for submission.' }
+  }
+
+  if (!isDraft && countWords(abstract) < MINIMUM_ABSTRACT_WORDS) {
+    return {
+      error: `Abstract must be at least ${MINIMUM_ABSTRACT_WORDS} words for submission.`,
+    }
+  }
 
   if (!isDraft && !ACADEMIC_YEAR_PATTERN.test(academicYear || '')) {
     return { error: 'Academic year must follow the YYYY-YYYY format.' }

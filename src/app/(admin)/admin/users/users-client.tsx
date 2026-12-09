@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Users, Search, Loader2, AlertCircle, Trash2, UserCheck } from 'lucide-react'
+import { Users, Search, Loader2, AlertCircle, Archive, UserCheck } from 'lucide-react'
 import { getAllUsers, deleteOrBanUser } from './actions'
 import PaginationControl from '@/components/ui/PaginationControl'
 import { usePopup } from '@/components/ui/PopupProvider'
@@ -102,10 +102,10 @@ export default function UserManagementClient({
 
   const handleDeleteUser = async (userId: string, userName: string) => {
     const confirmed = await confirm({
-      title: `Delete ${userName}?`,
+      title: `Archive ${userName}?`,
       message: 'This will archive the account, keep all related records, and block future access.',
       confirmLabel: 'Archive user',
-      variant: 'danger',
+      variant: 'warning',
     })
 
     if (!confirmed) {
@@ -137,7 +137,7 @@ export default function UserManagementClient({
       )
       setTimeout(() => setSuccessMessage(null), 3000)
     } else {
-      setError(result.error || 'Failed to delete user')
+      setError(result.error || 'Failed to archive user')
       notify({
         title: 'Archive failed',
         message: result.error || 'Failed to archive user',
@@ -302,12 +302,12 @@ export default function UserManagementClient({
                     <button
                       onClick={() => handleDeleteUser(user.id, `${user.first_name} ${user.last_name}`)}
                       disabled={actionInProgress === user.id || !user.is_active}
-                      className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40"
+                      className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 transition-colors hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-amber-900/20 dark:text-amber-300 dark:hover:bg-amber-900/40"
                     >
                       {actionInProgress === user.id ? (
                         <Loader2 size={14} className="animate-spin" />
                       ) : (
-                        <Trash2 size={14} />
+                        <Archive size={14} />
                       )}
                       {user.is_active ? 'Archive User' : 'Archived'}
                     </button>
@@ -381,9 +381,9 @@ export default function UserManagementClient({
                           <button
                             onClick={() => handleDeleteUser(user.id, `${user.first_name} ${user.last_name}`)}
                             disabled={actionInProgress === user.id || !user.is_active}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 font-medium text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/40 font-medium text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            {actionInProgress === user.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                            {actionInProgress === user.id ? <Loader2 size={14} className="animate-spin" /> : <Archive size={14} />}
                             {user.is_active ? 'Archive' : 'Archived'}
                           </button>
                         </div>

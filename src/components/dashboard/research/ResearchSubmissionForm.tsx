@@ -48,7 +48,13 @@ export type ProofreaderOption = {
 }
 
 const MINIMUM_KEYWORDS = 5
+const MINIMUM_ABSTRACT_WORDS = 150
 const ACADEMIC_YEAR_PLACEHOLDER = '____-____'
+
+function countWords(text: string | undefined | null) {
+  const trimmed = text?.trim()
+  return trimmed ? trimmed.split(/\s+/).length : 0
+}
 
 function getDefaultAcademicYear(date = new Date()) {
   const currentYear = date.getFullYear()
@@ -352,10 +358,9 @@ export function ResearchSubmissionForm({
     formatAcademicYearInput(initialData?.academic_year || getDefaultAcademicYear())
   )
   const [clientError, setClientError] = useState<string | null>(null)
-  const [abstractWordCount, setAbstractWordCount] = useState(() => {
-    const trimmed = initialData?.abstract?.trim()
-    return trimmed ? trimmed.split(/\s+/).length : 0
-  })
+  const [abstractWordCount, setAbstractWordCount] = useState(() =>
+    countWords(initialData?.abstract)
+  )
 
   // Keyword list initialization
   const defaultKeywords = Array.isArray(initialData?.keywords)
@@ -569,6 +574,13 @@ export function ResearchSubmissionForm({
       return true
     }
 
+    if (abstractWordCount < MINIMUM_ABSTRACT_WORDS) {
+      setClientError(
+        `Abstract must be at least ${MINIMUM_ABSTRACT_WORDS} words (currently ${abstractWordCount}).`
+      )
+      return false
+    }
+
     if (!isAcademicYearComplete(academicYearInput)) {
       setClientError('Academic year must follow the YYYY-YYYY format.')
       return false
@@ -664,8 +676,16 @@ export function ResearchSubmissionForm({
         <div className="flex flex-col gap-1.5 mt-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label htmlFor="research-abstract" className="text-sm font-semibold text-[var(--foreground)]">Abstract / Description</label>
-            <span className="text-xs font-medium text-gray-500">
-              {abstractWordCount} word{abstractWordCount === 1 ? '' : 's'} (recommended: 150–250 words)
+            <span
+              className={`text-xs font-medium ${
+                abstractWordCount >= MINIMUM_ABSTRACT_WORDS
+                  ? 'text-green-600 dark:text-green-400'
+                  : isDraftMode
+                    ? 'text-gray-500'
+                    : 'text-amber-600 dark:text-amber-400'
+              }`}
+            >
+              {abstractWordCount} / {MINIMUM_ABSTRACT_WORDS} min words (recommended: 150–250 words)
             </span>
           </div>
           <textarea
@@ -675,14 +695,13 @@ export function ResearchSubmissionForm({
             rows={5}
             required={!isDraftMode}
             onChange={(event) => {
-              const trimmed = event.target.value.trim()
-              setAbstractWordCount(trimmed ? trimmed.split(/\s+/).length : 0)
+              setAbstractWordCount(countWords(event.target.value))
             }}
-            placeholder="Write a concise 150–250 word abstract covering the whole research."
+            placeholder="Write at least 150 words (150–250 words recommended) covering the whole research."
             className="rounded-lg border border-gray-300 dark:border-gray-700 p-3 bg-transparent text-sm text-[var(--foreground)] focus:border-blue-600 outline-none resize-y transition-all"
           />
           <p className="text-[11px] text-gray-500">
-            Guide: Aim for around 150–250 words written as a single clear paragraph summarizing purpose, methods, results, and contribution.
+            Minimum 150 words required for submission (150–250 words recommended as a single clear paragraph summarizing purpose, methods, results, and contribution).
           </p>
         </div>
 

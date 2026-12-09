@@ -24,7 +24,7 @@ type ConfirmOptions = {
   message: string
   confirmLabel?: string
   cancelLabel?: string
-  variant?: 'default' | 'danger'
+  variant?: 'default' | 'warning' | 'danger'
 }
 
 type PromptOptions = ConfirmOptions & {
@@ -273,7 +273,9 @@ export function PopupProvider({ children }: { children: React.ReactNode }) {
                 className={`flex-1 rounded-2xl px-4 py-3 text-sm font-semibold text-white transition ${
                   dialogState.options.variant === 'danger'
                     ? 'bg-red-600 hover:bg-red-700'
-                    : 'bg-blue-600 hover:bg-blue-700'
+                    : dialogState.options.variant === 'warning'
+                      ? 'bg-amber-600 hover:bg-amber-700'
+                      : 'bg-blue-600 hover:bg-blue-700'
                 }`}
               >
                 {dialogState.options.confirmLabel}

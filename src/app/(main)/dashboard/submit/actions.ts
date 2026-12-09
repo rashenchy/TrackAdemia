@@ -24,7 +24,13 @@ type FormState = {
 }
 
 const MINIMUM_KEYWORDS = 5
+const MINIMUM_ABSTRACT_WORDS = 150
 const ACADEMIC_YEAR_PATTERN = /^\d{4}-\d{4}$/
+
+function countWords(text: string | undefined | null) {
+  const trimmed = text?.trim()
+  return trimmed ? trimmed.split(/\s+/).length : 0
+}
 
 function getErrorMessage(error: unknown, fallbackMessage: string) {
   return error instanceof Error ? error.message : fallbackMessage
@@ -73,6 +79,12 @@ export async function submitResearch(prevState: FormState | null, formData: Form
 
   if (!isDraft && !abstract) {
     return { error: 'An abstract or description is required for submission.' }
+  }
+
+  if (!isDraft && countWords(abstract) < MINIMUM_ABSTRACT_WORDS) {
+    return {
+      error: `Abstract must be at least ${MINIMUM_ABSTRACT_WORDS} words for submission.`,
+    }
   }
 
   if (!isDraft && !ACADEMIC_YEAR_PATTERN.test(academicYear || '')) {
