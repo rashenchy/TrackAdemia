@@ -1,13 +1,14 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useState } from 'react'
-import { ShieldPlus, Loader2, CheckCircle2, AlertCircle, KeyRound } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ShieldPlus, Loader2, CheckCircle2, AlertCircle, Mail } from 'lucide-react'
 import { createFacultyAccount } from './actions'
 import { usePopup } from '@/components/ui/PopupProvider'
 import { ALLOWED_COURSE_PROGRAMS } from '@/lib/core/course-programs'
 
 export default function FacultyApprovalClient() {
+  const formRef = useRef<HTMLFormElement>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -23,13 +24,15 @@ export default function FacultyApprovalClient() {
     if (result.success) {
       const firstName = String(formData.get('firstName') || '').trim()
       const lastName = String(formData.get('lastName') || '').trim()
+      const email = String(formData.get('email') || '').trim()
       const fullName = [firstName, lastName].filter(Boolean).join(' ')
-      const message = `${fullName || 'Faculty user'} account created successfully.`
+      const message = `${fullName || 'Faculty user'} account created and temporary password emailed to ${email}.`
 
+      formRef.current?.reset()
       setSuccessMessage(message)
       notify({
         title: 'Faculty account created',
-        message: 'The new faculty user can now sign in with the assigned credentials.',
+        message: `Login credentials have been emailed to ${email}.`,
         variant: 'success',
       })
     } else {
@@ -85,6 +88,7 @@ export default function FacultyApprovalClient() {
 
       <section className="grid gap-6 lg:grid-cols-[1.1fr,0.9fr]">
         <form
+          ref={formRef}
           action={handleSubmit}
           className="rounded-[1.75rem] border border-slate-200 bg-white p-6 shadow-sm"
         >
@@ -136,13 +140,15 @@ export default function FacultyApprovalClient() {
             </div>
 
             <div className="grid gap-5 md:grid-cols-[1fr,0.85fr]">
-              <Field
-                label="Temporary Password"
-                name="password"
-                type="password"
-                required
-                placeholder="At least 8 characters"
-              />
+              <div className="flex flex-col gap-2">
+                <label className="text-sm font-semibold text-slate-700">Temporary Password</label>
+                <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 px-4 py-3.5 text-sm text-blue-900">
+                  <Mail size={18} className="mt-0.5 shrink-0 text-blue-600" />
+                  <span>
+                    Auto-generated securely and emailed directly to the teacher upon creation.
+                  </span>
+                </div>
+              </div>
               <div className="flex flex-col gap-2">
                 <label className="text-sm font-semibold text-slate-700">Role</label>
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm font-semibold text-emerald-800">
@@ -174,9 +180,9 @@ export default function FacultyApprovalClient() {
               description="The account is created directly as a faculty member, so there is no extra approval queue for this user."
             />
             <InfoCard
-              icon={<KeyRound size={18} className="text-amber-700" />}
-              title="Share the temporary password securely"
-              description="Give the initial password to the teacher privately and encourage them to change it after the first sign in."
+              icon={<Mail size={18} className="text-amber-700" />}
+              title="Password emailed automatically"
+              description="The system generates a secure temporary password and emails it directly to the teacher, who can change it anytime in Settings."
             />
             <InfoCard
               icon={<CheckCircle2 size={18} className="text-emerald-700" />}

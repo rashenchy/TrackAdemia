@@ -1,14 +1,49 @@
 'use server'
 
+import { randomInt } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { isAllowedCourseProgram } from '@/lib/core/course-programs'
+import { sendFacultyCredentialsEmail } from '@/lib/core/email'
 import { getProfileAccessState } from '@/lib/users/access'
 
 type CreateFacultyAccountResult = {
   success: boolean
   error?: string
+}
+
+const PASSWORD_CHARSETS = {
+  upper: 'ABCDEFGHJKLMNPQRSTUVWXYZ',
+  lower: 'abcdefghijkmnopqrstuvwxyz',
+  digits: '23456789',
+  symbols: '!@#$%&*?',
+}
+
+function generateTemporaryPassword(length = 12) {
+  const allChars =
+    PASSWORD_CHARSETS.upper +
+    PASSWORD_CHARSETS.lower +
+    PASSWORD_CHARSETS.digits +
+    PASSWORD_CHARSETS.symbols
+
+  const chars = [
+    PASSWORD_CHARSETS.upper[randomInt(PASSWORD_CHARSETS.upper.length)],
+    PASSWORD_CHARSETS.lower[randomInt(PASSWORD_CHARSETS.lower.length)],
+    PASSWORD_CHARSETS.digits[randomInt(PASSWORD_CHARSETS.digits.length)],
+    PASSWORD_CHARSETS.symbols[randomInt(PASSWORD_CHARSETS.symbols.length)],
+  ]
+
+  while (chars.length < length) {
+    chars.push(allChars[randomInt(allChars.length)])
+  }
+
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1)
+    ;[chars[i], chars[j]] = [chars[j], chars[i]]
+  }
+
+  return chars.join('')
 }
 
 function normalizeNamePart(value: FormDataEntryValue | null) {
@@ -47,9 +82,8 @@ export async function createFacultyAccount(
   const lastName = normalizeNamePart(formData.get('lastName'))
   const email = normalizeNamePart(formData.get('email')).toLowerCase()
   const course = normalizeNamePart(formData.get('course'))
-  const password = typeof formData.get('password') === 'string' ? String(formData.get('password')) : ''
 
-  if (!firstName || !lastName || !email || !course || !password) {
+  if (!firstName || !lastName || !email || !course) {
     return { success: false, error: 'Please complete all required faculty account fields.' }
   }
 
@@ -60,12 +94,7 @@ export async function createFacultyAccount(
     }
   }
 
-  if (password.length < 8) {
-    return {
-      success: false,
-      error: 'Faculty passwords must contain at least 8 characters.',
-    }
-  }
+  const temporaryPassword = generateTemporaryPassword()
 
   const metadata = {
     first_name: firstName,
@@ -79,7 +108,7 @@ export async function createFacultyAccount(
 
   const { data, error } = await adminSupabase.auth.admin.createUser({
     email,
-    password,
+    password: temporaryPassword,
     email_confirm: true,
     user_metadata: metadata,
   })
@@ -105,7 +134,28 @@ export async function createFacultyAccount(
   )
 
   if (profileError) {
+    await adminSupabase.auth.admin.deleteUser(data.user.id)
     return { success: false, error: profileError.message }
+  }
+
+  try {
+    await sendFacultyCredentialsEmail({
+      email,
+      firstName,
+      lastName,
+      courseProgram: course,
+      temporaryPassword,
+    })
+  } catch (emailError) {
+    await adminSupabase.auth.admin.deleteUser(data.user.id)
+    const message =
+      emailError instanceof Error
+        ? emailError.message
+        : 'Unable to send credentials email.'
+    return {
+      success: false,
+      error: `Failed to email credentials to ${email}: ${message}`,
+    }
   }
 
   revalidatePath('/admin/faculty-approval')
